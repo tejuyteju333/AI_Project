@@ -70,6 +70,7 @@ public class TestRunner {
         runTest("testBruteForceLockout", TestRunner::testBruteForceLockout);
         runTest("testResetTokenLifecycle", TestRunner::testResetTokenLifecycle);
         runTest("testFreshDataDirSeedingAndHealth", TestRunner::testFreshDataDirSeedingAndHealth);
+        runTest("testMailServiceJsonAndConfig", TestRunner::testMailServiceJsonAndConfig);
 
         System.out.printf("%nSummary: %d passed, %d failed%n", passed, failed);
         if (failed > 0) {
@@ -607,6 +608,33 @@ public class TestRunner {
             throw new AssertionError(e.getMessage(), e);
         } finally {
             if (server != null) server.stop();
+        }
+    }
+
+    private static void testMailServiceJsonAndConfig() {
+        String raw = "Line 1 \"quoted\" \\ path\nLine 2\tTab";
+        String escaped = MailService.escapeJson(raw);
+        assertTrue("Line 1 \\\"quoted\\\" \\\\ path\\nLine 2\\tTab".equals(escaped),
+                "JSON escaping must escape quotes, backslashes, newlines, and tabs");
+
+        String payload = MailService.buildBrevoPayload(
+                "CourseAI \"Team\"", "sender@example.com", "user@example.com",
+                "Reset \"Link\"", "Line A\nLine B\\end");
+        assertTrue(payload.contains("\"sender\":{\"name\":\"CourseAI \\\"Team\\\"\",\"email\":\"sender@example.com\"}"),
+                "Brevo payload must include escaped sender");
+        assertTrue(payload.contains("\"to\":[{\"email\":\"user@example.com\"}]"),
+                "Brevo payload must include recipient array");
+        assertTrue(payload.contains("\"textContent\":\"Line A\\nLine B\\\\end\""),
+                "Brevo payload must include escaped textContent");
+
+        MailService unconfigured = new MailService("nonexistent/email.properties");
+        if (System.getenv("BREVO_API_KEY") == null && System.getenv("MAIL_FROM") == null) {
+            assertTrue(!unconfigured.isConfigured(),
+                    "MailService must report unconfigured when BREVO_API_KEY and MAIL_FROM are absent");
+        }
+        if (System.getenv("BASE_URL") == null) {
+            assertTrue("http://localhost:8080".equals(unconfigured.getBaseUrl()),
+                    "Default BASE_URL must be http://localhost:8080");
         }
     }
 

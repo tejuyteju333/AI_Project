@@ -1,26 +1,26 @@
 package web;
 
-import javax.net.ssl.SSLSocket;
-import javax.net.ssl.SSLSocketFactory;
-import java.io.BufferedReader;
-import java.io.BufferedWriter;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Base64;
+import java.time.Duration;
 import java.util.Properties;
 
 /**
- * Plain-Java SSL SMTP client (port 465, AUTH LOGIN) with env-var overrides and offline console fallback.
+ * Plain-Java HTTPS email client for Brevo's API (POST https://api.brevo.com/v3/smtp/email)
+ * with environment-variable configuration and offline console fallback.
  */
 public class MailService {
+    private static final String BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
+
     private final Path propertiesPath;
+    private final HttpClient httpClient;
 
     public MailService() {
         this(Paths.get(DataStore.resolveDataDir(), "email.properties").toString());
@@ -28,15 +28,18 @@ public class MailService {
 
     public MailService(String propertiesFile) {
         this.propertiesPath = Paths.get(propertiesFile);
+        this.httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build();
     }
 
-    /** Resolves config with priority: Environment Variable -> email.properties -> defaultValue. */
+    /** Resolves config with priority: Environment Variable -> optional properties file -> defaultValue. */
     private String getConfig(Properties props, String envKey, String propKey, String defaultValue) {
         String envVal = System.getenv(envKey);
         if (envVal != null && !envVal.isBlank()) {
             return envVal.trim();
         }
-        if (props != null) {
+        if (props != null && propKey != null) {
             String propVal = props.getProperty(propKey, "").trim();
             if (!propVal.isEmpty()) {
                 return propVal;
@@ -51,11 +54,10 @@ public class MailService {
     }
 
     public boolean isConfigured() {
-        Properties props = loadProperties();
-        String user = getConfig(props, "SMTP_USERNAME", "smtp.username", "");
-        String pass = getConfig(props, "SMTP_PASSWORD", "smtp.password", "");
-        return !user.isEmpty() && !pass.isEmpty()
-                && !user.contains("your.email") && !pass.contains("your-16-char");
+        String apiKey = System.getenv("BREVO_API_KEY");
+        String mailFrom = System.getenv("MAIL_FROM");
+        return apiKey != null && !apiKey.isBlank()
+                && mailFrom != null && !mailFrom.isBlank();
     }
 
     /** Sends an email on a background thread; falls back to console output if unconfigured or failing. */
@@ -66,7 +68,7 @@ public class MailService {
                     System.out.println("DEV MODE: " + devFallbackNote);
                     return;
                 }
-                sendSmtpEmail(toEmail, subject, body);
+                sendBrevoEmail(toEmail, subject, body);
             } catch (Exception e) {
                 System.err.println("Mail send failed (" + e.getMessage() + "). Falling back to console:");
                 System.out.println("DEV MODE: " + devFallbackNote);
@@ -76,48 +78,64 @@ public class MailService {
         worker.start();
     }
 
-    private void sendSmtpEmail(String toEmail, String subject, String body) throws IOException {
+    private void sendBrevoEmail(String toEmail, String subject, String body)
+            throws IOException, InterruptedException {
         Properties props = loadProperties();
-        String host = getConfig(props, "SMTP_HOST", "smtp.host", "smtp.gmail.com");
-        int port = Integer.parseInt(getConfig(props, "SMTP_PORT", "smtp.port", "465"));
-        String username = getConfig(props, "SMTP_USERNAME", "smtp.username", "");
-        String password = getConfig(props, "SMTP_PASSWORD", "smtp.password", "");
+        String apiKey = System.getenv("BREVO_API_KEY").trim();
+        String mailFrom = System.getenv("MAIL_FROM").trim();
         String fromName = getConfig(props, "FROM_NAME", "from.name", "CourseAI Recommender");
 
-        if (username.isEmpty() || password.isEmpty()) {
-            throw new IOException("SMTP credentials not configured");
+        String payload = buildBrevoPayload(fromName, mailFrom, toEmail, subject, body);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(BREVO_ENDPOINT))
+                .timeout(Duration.ofSeconds(15))
+                .header("accept", "application/json")
+                .header("content-type", "application/json")
+                .header("api-key", apiKey)
+                .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        int status = response.statusCode();
+        if (status < 200 || status >= 300) {
+            System.err.println("Brevo API error: status=" + status + ", response=" + response.body());
+            throw new IOException("Brevo API returned HTTP " + status);
         }
+    }
 
-        SSLSocketFactory factory = (SSLSocketFactory) SSLSocketFactory.getDefault();
-        try (SSLSocket socket = (SSLSocket) factory.createSocket(host, port)) {
-            socket.setSoTimeout(10000);
-            BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-            BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
+    public static String buildBrevoPayload(String fromName, String mailFrom, String toEmail,
+                                           String subject, String body) {
+        return "{"
+                + "\"sender\":{\"name\":\"" + escapeJson(fromName) + "\",\"email\":\"" + escapeJson(mailFrom) + "\"},"
+                + "\"to\":[{\"email\":\"" + escapeJson(toEmail) + "\"}],"
+                + "\"subject\":\"" + escapeJson(subject) + "\","
+                + "\"textContent\":\"" + escapeJson(body) + "\""
+                + "}";
+    }
 
-            expectCode(reader, 220);
-            sendCommand(writer, reader, "EHLO localhost", 250);
-            sendCommand(writer, reader, "AUTH LOGIN", 334);
-            sendCommand(writer, reader, encodeB64(username), 334);
-            sendCommand(writer, reader, encodeB64(password), 235);
-            sendCommand(writer, reader, "MAIL FROM:<" + username + ">", 250);
-            sendCommand(writer, reader, "RCPT TO:<" + toEmail + ">", 250);
-            sendCommand(writer, reader, "DATA", 354);
-
-            String dateHeader = DateTimeFormatter.RFC_1123_DATE_TIME.format(ZonedDateTime.now());
-            StringBuilder msg = new StringBuilder();
-            msg.append("From: ").append(fromName).append(" <").append(username).append(">\r\n");
-            msg.append("To: <").append(toEmail).append(">\r\n");
-            msg.append("Subject: ").append(subject).append("\r\n");
-            msg.append("Date: ").append(dateHeader).append("\r\n");
-            msg.append("MIME-Version: 1.0\r\n");
-            msg.append("Content-Type: text/plain; charset=UTF-8\r\n\r\n");
-            msg.append(body.replace("\n.", "\n..")).append("\r\n.\r\n");
-
-            writer.write(msg.toString());
-            writer.flush();
-            expectCode(reader, 250);
-            sendCommand(writer, reader, "QUIT", 221);
+    /** Escapes backslashes, quotes, and control characters for valid JSON strings. */
+    public static String escapeJson(String input) {
+        if (input == null) return "";
+        StringBuilder sb = new StringBuilder(input.length() + 16);
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+            switch (ch) {
+                case '\\': sb.append("\\\\"); break;
+                case '"':  sb.append("\\\""); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                case '\b': sb.append("\\b"); break;
+                case '\f': sb.append("\\f"); break;
+                default:
+                    if (ch < 0x20) {
+                        sb.append(String.format("\\u%04x", (int) ch));
+                    } else {
+                        sb.append(ch);
+                    }
+                    break;
+            }
         }
+        return sb.toString();
     }
 
     private Properties loadProperties() {
@@ -128,31 +146,6 @@ public class MailService {
             return props;
         } catch (IOException e) {
             return null;
-        }
-    }
-
-    private static String encodeB64(String s) {
-        return Base64.getEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static void sendCommand(BufferedWriter writer, BufferedReader reader,
-                                    String cmd, int expectedCode) throws IOException {
-        writer.write(cmd + "\r\n");
-        writer.flush();
-        expectCode(reader, expectedCode);
-    }
-
-    private static void expectCode(BufferedReader reader, int expectedCode) throws IOException {
-        String line;
-        String lastLine = null;
-        while ((line = reader.readLine()) != null) {
-            lastLine = line;
-            if (line.length() < 4 || line.charAt(3) != '-') {
-                break;
-            }
-        }
-        if (lastLine == null || !lastLine.startsWith(String.valueOf(expectedCode))) {
-            throw new IOException("Unexpected SMTP response: " + lastLine);
         }
     }
 }

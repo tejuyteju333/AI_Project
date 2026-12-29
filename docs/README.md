@@ -9,7 +9,7 @@ A plain-Java, forward-chaining production-rule AI agent with **separate Student 
 ## Project Structure
 - `defaults/` — Bundled default `courses.csv`, `rules.txt`, `questions.csv`, and `careers.csv` automatically copied into `DATA_DIR` on first startup if empty
 - `data/` — Active data directory (`DATA_DIR`, default `data`) storing knowledge base files and runtime CSVs (`users.csv`, `history.csv`, `assessments.csv`, `reset_tokens.csv`)
-- `data/email.properties.example` — Template for Gmail SMTP configuration
+- `data/email.properties.example` — Optional local template for `from.name` and `base.url`
 - `src/model/`, `src/engine/`, `src/kb/`, `src/agent/` — Core production-rule engine & CLI agent
 - `src/web/` — `WebServer`, `AuthService`, `SessionManager`, `DataStore`, `MailService`, `SkillAssessmentService`, `PublicHandler`, `StudentHandler`, `AssessmentHandler`, `AdminHandler`, `HtmlTemplates`, `HttpUtils`
 - `src/Main.java` — Console CLI entry point
@@ -34,19 +34,17 @@ Then open `http://localhost:8080` in your browser:
 - **Seeded Default Admin (when `ADMIN_PASSWORD` is unset):** `admin@group15.com` / `Admin@123`
 
 ## Deployment & Environment Variables
-The server binds to `0.0.0.0` and supports the following environment variables for cloud/Docker deployment:
+The server binds to `0.0.0.0` and supports the following environment variables for Render / cloud / Docker deployment:
 
 | Variable | Default | Purpose |
 | :--- | :--- | :--- |
 | `PORT` | `8080` | HTTP port to listen on |
 | `DATA_DIR` | `data` | Directory for CSV/rule files (auto-seeded from `defaults/` if empty) |
 | `ADMIN_PASSWORD` | `Admin@123` | Initial password for seeded `admin@group15.com` (never printed to console when set) |
-| `BASE_URL` | `http://localhost:8080` | Public base URL used in password-reset links (overrides `email.properties`) |
-| `SMTP_HOST` | `smtp.gmail.com` | SMTP server host (overrides `email.properties`) |
-| `SMTP_PORT` | `465` | SMTP SSL port (overrides `email.properties`) |
-| `SMTP_USERNAME` | *(empty)* | Gmail/SMTP username (overrides `email.properties`) |
-| `SMTP_PASSWORD` | *(empty)* | Gmail App Password (overrides `email.properties`) |
-| `FROM_NAME` | `CourseAI Recommender` | Display name on outgoing emails (overrides `email.properties`) |
+| `BREVO_API_KEY` | *(empty)* | Brevo transactional email API key (`https://api.brevo.com/v3/smtp/email`) |
+| `MAIL_FROM` | *(empty)* | Verified sender email address for Brevo |
+| `FROM_NAME` | `CourseAI Recommender` | Sender display name on outgoing emails |
+| `BASE_URL` | `http://localhost:8080` | Public base URL used in password-reset links |
 
 ### Run with Docker
 ```powershell
@@ -58,16 +56,19 @@ To persist data across container restarts, mount a volume to `/app/data` and pas
 docker run -p 8080:8080 -v course_data:/app/data -e DATA_DIR=/app/data -e ADMIN_PASSWORD="StrongPassword@123" course-recommender
 ```
 
-## Configure Gmail SMTP for Forgot Password (Optional)
-In production, prefer setting `SMTP_USERNAME`, `SMTP_PASSWORD`, and `BASE_URL` as environment variables. For local testing via `data/email.properties`:
-1. Enable **2-Step Verification** on your Google account.
-2. Go to **Google Account → Security → App passwords** and create a 16-character App Password for "Mail".
-3. Copy `data/email.properties.example` to `data/email.properties`:
+## Configure Brevo Email for Forgot Password (Render / HTTPS)
+Because Render's free plan blocks outbound SMTP ports, `MailService` sends emails over **HTTPS** (`POST https://api.brevo.com/v3/smtp/email`) using Java 17's built-in `HttpClient`. If `BREVO_API_KEY` or `MAIL_FROM` is unset, reset links are safely printed to the server console (`DEV MODE: reset link for <email>: <link>`).
+
+1. Create a free account at [Brevo](https://www.brevo.com) and verify a sender email address under **Senders, Domains & Dedicated IPs**.
+2. Generate an API key under **SMTP & API → API Keys**.
+3. Set these environment variables (e.g., in Render Dashboard → **Environment** or local PowerShell):
    ```powershell
-   Copy-Item data\email.properties.example data\email.properties
+   $env:BREVO_API_KEY = "your-brevo-api-key"
+   $env:MAIL_FROM = "your-verified-sender@example.com"
+   $env:FROM_NAME = "CourseAI Recommender"
+   $env:BASE_URL = "https://your-app.onrender.com"
    ```
-4. Edit `data/email.properties` with your Gmail address and 16-character App Password.
-5. **Security Warning:** `data/email.properties`, `data/users.csv`, `data/reset_tokens.csv`, `data/history.csv`, and `data/assessments.csv` are excluded in `.gitignore` and `.dockerignore`. **Never commit or submit real email credentials or user data.**
+4. **Security Warning:** `data/email.properties`, `data/users.csv`, `data/reset_tokens.csv`, `data/history.csv`, and `data/assessments.csv` are excluded in `.gitignore` and `.dockerignore`. **Never commit or hardcode real API keys, passwords, or user data.**
 
 ## Run the Console (CLI) Application
 ```powershell
