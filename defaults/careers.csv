@@ -1,0 +1,11 @@
+careerGoal,requiredSkills,minimumLevel
+AI Engineer,Python:Intermediate;Data Structures:Intermediate;SQL/DBMS:Beginner,Intermediate
+ML Engineer,Python:Advanced;Data Structures:Intermediate;SQL/DBMS:Intermediate,Intermediate
+Web Developer,HTML/CSS/JavaScript:Intermediate;SQL/DBMS:Intermediate;Java:Beginner,Intermediate
+Full-Stack Developer,HTML/CSS/JavaScript:Advanced;SQL/DBMS:Intermediate;Java:Intermediate,Intermediate
+Data Analyst,Python:Intermediate;SQL/DBMS:Intermediate,Intermediate
+Data Engineer,Python:Intermediate;SQL/DBMS:Advanced;Data Structures:Intermediate;Java:Beginner,Intermediate
+Security Analyst,Networks:Intermediate;C:Beginner;Python:Beginner;SQL/DBMS:Beginner,Intermediate
+Systems Engineer,C:Intermediate;C++:Intermediate;Data Structures:Intermediate;Networks:Intermediate,Intermediate
+Backend Engineer,Java:Intermediate;SQL/DBMS:Intermediate;Data Structures:Intermediate;Networks:Beginner,Intermediate
+Mobile App Developer,Java:Intermediate;HTML/CSS/JavaScript:Beginner;Data Structures:Beginner,Intermediate

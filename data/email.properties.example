@@ -1,0 +1,8 @@
+# Copy this file to data/email.properties and fill in your Gmail App Password.
+# Never commit data/email.properties with real credentials.
+smtp.host=smtp.gmail.com
+smtp.port=465
+smtp.username=your.email@gmail.com
+smtp.password=your-16-char-app-password
+from.name=CourseAI Recommender
+base.url=http://localhost:8080

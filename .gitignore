@@ -1,0 +1,7 @@
+out/
+data/email.properties
+data/users.csv
+data/reset_tokens.csv
+data/history.csv
+data/assessments.csv
+AI-Project.zip

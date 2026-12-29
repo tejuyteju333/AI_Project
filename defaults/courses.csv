@@ -1,0 +1,52 @@
+id,name,domain,difficulty,prerequisites,credits,careerOutcome
+CS101,Python Programming,Programming,Beginner,NONE,4,Software Developer
+CS102,C Programming & Problem Solving,Programming,Beginner,NONE,4,Systems Programmer
+CS104,Object-Oriented Programming in Java,Programming,Beginner,C Programming & Problem Solving,4,Java Developer
+CS105,Digital Logic & Computer Organization,Core,Beginner,NONE,3,Hardware / Embedded Engineer
+CS201,Discrete Mathematics,Theory,Intermediate,NONE,4,Algorithm Engineer
+CS202,Data Structures,Core,Intermediate,Python Programming,4,Software Engineer
+CS203,Database Management Systems,Databases,Intermediate,Data Structures,4,Database Engineer
+CS204,Operating Systems,Systems,Intermediate,Data Structures,4,Systems Engineer
+CS205,Computer Networks,Networks,Intermediate,Data Structures,3,Network Engineer
+CS206,Software Engineering,Software Engineering,Intermediate,Object-Oriented Programming in Java,4,Software Engineer
+CS207,Web Technologies & Frontend Design,Web,Beginner,NONE,3,Frontend Developer
+CS208,Computer Architecture,Systems,Intermediate,Digital Logic & Computer Organization,3,Systems Architect
+CS209,Theory of Computation,Theory,Intermediate,Discrete Mathematics,4,Compiler / Formal Engineer
+CS210,Statistics for Data Science,Data,Intermediate,Linear Algebra & Probability,3,Data Analyst
+CS301,Design and Analysis of Algorithms,Theory,Advanced,Data Structures;Discrete Mathematics,4,Backend / SDE
+CS302,Machine Learning,AI,Advanced,Python Programming;Linear Algebra & Probability,4,ML Engineer
+CS303,Data Science & Analytics,Data,Intermediate,Python Programming;Linear Algebra & Probability,4,Data Analyst
+CS304,Web Full-Stack Development,Web,Intermediate,Database Management Systems;Web Technologies & Frontend Design,4,Full-Stack Developer
+CS305,Cloud Computing,Cloud,Intermediate,Operating Systems;Computer Networks,3,Cloud Architect
+CS306,DevOps & Containers,Cloud,Intermediate,Operating Systems,3,DevOps Engineer
+CS307,Cybersecurity Fundamentals,Security,Intermediate,Computer Networks,3,Security Analyst
+CS308,Android App Development,Mobile,Intermediate,Object-Oriented Programming in Java,4,Mobile App Developer
+CS309,Cross-Platform Mobile Apps,Mobile,Intermediate,Web Technologies & Frontend Design,3,Mobile Engineer
+CS310,Software Testing & Quality Assurance,Software Engineering,Intermediate,Software Engineering,3,QA Automation Engineer
+CS311,Agile & Software Project Management,Software Engineering,Intermediate,Software Engineering,3,Tech Lead / PM
+CS312,NoSQL & Modern Databases,Databases,Intermediate,Database Management Systems,3,Data Platform Engineer
+CS313,Database Administration & Tuning,Databases,Advanced,Database Management Systems,3,Database Administrator
+CS314,Network Programming & Sockets,Networks,Intermediate,Computer Networks;Operating Systems,3,Backend Systems Engineer
+CS315,Wireless & Mobile Networks,Networks,Intermediate,Computer Networks,3,Telecom / Network Engineer
+CS316,Compiler Design,Systems,Advanced,Data Structures;Theory of Computation,4,Compiler Engineer
+CS317,Linux System Administration,Systems,Intermediate,Operating Systems,3,Site Reliability Engineer
+CS318,RESTful APIs & Microservices,Web,Intermediate,Database Management Systems;Object-Oriented Programming in Java,4,Backend Engineer
+CS319,Cryptography & Applied Math,Security,Advanced,Discrete Mathematics;Computer Networks,4,Security Architect
+CS320,Data Visualization & BI,Data,Beginner,Statistics for Data Science,3,BI Analyst
+CS401,Deep Learning,AI,Advanced,Machine Learning,4,AI Researcher
+CS402,Natural Language Processing,AI,Advanced,Machine Learning,3,NLP Engineer
+CS403,Computer Vision,AI,Advanced,Machine Learning,4,Computer Vision Engineer
+CS404,Reinforcement Learning,AI,Advanced,Machine Learning,3,AI Systems Engineer
+CS405,Generative AI & LLM Engineering,AI,Advanced,Deep Learning;Natural Language Processing,4,GenAI Engineer
+CS406,Big Data Engineering,Data,Advanced,Database Management Systems;Data Science & Analytics,4,Data Engineer
+CS407,Data Warehousing & Mining,Data,Advanced,Database Management Systems;Statistics for Data Science,3,Analytics Engineer
+CS408,Distributed Systems,Systems,Advanced,Operating Systems;Computer Networks,4,Distributed Systems Engineer
+CS409,Embedded & IoT Systems,Systems,Advanced,Computer Architecture;C Programming & Problem Solving,4,Embedded Systems Engineer
+CS410,Kubernetes & Cloud Native Architecture,Cloud,Advanced,Cloud Computing;DevOps & Containers,4,Cloud Native Architect
+CS411,Serverless & Edge Computing,Cloud,Advanced,Cloud Computing,3,Cloud Solutions Engineer
+CS412,Ethical Hacking & Network Security,Security,Advanced,Cybersecurity Fundamentals,4,Penetration Tester
+CS413,Cloud & Application Security,Security,Advanced,Cybersecurity Fundamentals;Cloud Computing,4,AppSec Engineer
+CS414,Software Architecture & Design Patterns,Software Engineering,Advanced,Software Engineering;Object-Oriented Programming in Java,4,Software Architect
+CS415,iOS & Mobile UI Engineering,Mobile,Advanced,Cross-Platform Mobile Apps,3,Senior Mobile Developer
+CS416,Software Defined Networking,Networks,Advanced,Computer Networks;Cloud Computing,3,Network Architect
+CS417,Distributed Databases,Databases,Advanced,Database Management Systems;Distributed Systems,4,Database Systems Architect
