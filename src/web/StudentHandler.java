@@ -52,12 +52,12 @@ public class StudentHandler implements HttpHandler {
 
         switch (path) {
             case "/student":
-                int coursesCount = dataStore.getCourses().size();
-                int rulesCount = dataStore.getRules().size();
-                int assessmentCount = dataStore.getAssessmentsForUser(student.getId()).size();
-                int historyCount = dataStore.getHistoryForUser(student.getId()).size();
-                HttpUtils.sendHtml(exchange, 200,
-                        HtmlTemplates.renderStudentDashboard(student, coursesCount, rulesCount, assessmentCount, historyCount));
+                List<AssessmentAttempt> studentAttempts = dataStore.getAssessmentsForUser(student.getId());
+                List<HistoryEntry> studentHistory = dataStore.getHistoryForUser(student.getId());
+                Map<String, String> verifiedSkills = dataStore.getLatestVerifiedSkillsForUser(student.getId());
+                HttpUtils.sendHtml(exchange, 200, HtmlTemplates.renderStudentDashboard(
+                        student, dataStore.getCourses().size(), dataStore.getRules().size(),
+                        studentAttempts, studentHistory, verifiedSkills, dataStore.getCareers()));
                 break;
             case "/student/recommend":
                 handleRecommend(exchange, method, student);

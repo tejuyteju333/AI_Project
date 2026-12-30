@@ -78,6 +78,10 @@ public class HtmlTemplates {
         .alert-error { background: var(--error-bg); color: var(--error-text); border: 1px solid #fecaca; }
         .alert-success { background: var(--success-bg); color: var(--success-text); border: 1px solid #a7f3d0; }
         .cond-row { padding: 0.65rem; border: 1px solid var(--border); border-radius: 8px; background: #f8fafc; margin-top: 0.55rem; }
+        .step-card { position: relative; border-top: 4px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between; }
+        .step-num { display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--primary); margin-bottom: 0.25rem; }
+        .skill-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+        .skill-row:last-child { border-bottom: none; }
         .actions { display: flex; gap: 0.45rem; flex-wrap: wrap; align-items: center; }
         .muted { color: var(--muted); font-size: 0.9rem; }
         .pwd-wrap { position: relative; display: flex; align-items: center; }
@@ -293,17 +297,59 @@ public class HtmlTemplates {
     }
 
     // --- Student Pages ---
-    public static String renderStudentDashboard(User user, int courseCount, int ruleCount, int assessmentCount, int historyCount) {
+    public static String renderStudentDashboard(User user, int courseCount, int ruleCount,
+                                                List<AssessmentAttempt> attempts, List<HistoryEntry> history,
+                                                Map<String, String> verifiedSkills, List<CareerRequirement> careers) {
+        int totalSkills = SkillAssessmentService.ALL_SKILLS.size();
+        int completedCount = verifiedSkills.size();
+        int pendingCount = Math.max(0, totalSkills - completedCount);
+        int pct = totalSkills == 0 ? 0 : (int) Math.round((completedCount * 100.0) / totalSkills);
+
         StringBuilder body = new StringBuilder();
-        body.append("<div class='card'><h2>Welcome, ").append(escapeHtml(user.getName())).append("!</h2>")
-                .append("<p class='muted'>Start with a guided Skill Assessment to verify your strengths, or jump straight to recommendations across ")
+
+        // Hero banner with Quick Recommender & Skills and Career Form
+        body.append("<div class='hero'>")
+                .append("<h1 style='margin-bottom:0.35rem;'>Welcome back, ").append(escapeHtml(user.getName())).append("!</h1>")
+                .append("<p style='margin:0 0 1.1rem;opacity:0.92;'>Verify your skills with short MCQ tests or get course recommendations across ")
                 .append(courseCount).append(" courses and ").append(ruleCount).append(" rules.</p>")
                 .append("<div class='actions'>")
-                .append("<a class='btn' href='/student/assess'>Start Skill Assessment</a>")
-                .append("<a class='btn btn-secondary' href='/student/skills-form'>Skills &amp; Career Form</a>")
-                .append("<a class='btn btn-secondary' href='/student/recommend'>Quick Recommender</a>")
-                .append("<a class='btn btn-secondary' href='/student/history'>My History (").append(assessmentCount).append(" tests, ").append(historyCount).append(" runs)</a>")
+                .append("<a class='btn' style='background:#ffffff;color:#3730a3;' href='/student/assess'>Start Skill Assessment</a>")
+                .append("<a class='btn' style='background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);' href='/student/skills-form'>Skills &amp; Career Form</a>")
+                .append("<a class='btn' style='background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.35);' href='/student/recommend'>Quick Recommender</a>")
                 .append("</div></div>");
+
+        // Compact test progress: Tests Taken vs Still Pending
+        body.append("<div class='grid' style='margin-bottom:1.25rem;'>")
+                .append("<div class='card stat-card' style='margin-bottom:0;'><div class='stat-num'>")
+                .append(completedCount).append(" / ").append(totalSkills)
+                .append("</div><div class='muted'>Skill Tests Taken (").append(attempts.size()).append(" total attempts)</div></div>")
+                .append("<div class='card stat-card' style='margin-bottom:0;'><div class='stat-num'>")
+                .append(pendingCount)
+                .append("</div><div class='muted'>Tests Still Pending</div></div>")
+                .append("</div>");
+
+        // Skill list showing Completed vs Pending with quick Test / Retake action
+        body.append("<div class='card'><div class='actions' style='justify-content:space-between;'>")
+                .append("<h3 style='margin:0;'>Skill Assessment Status (").append(pct).append("% Complete)</h3>")
+                .append("<a class='muted' href='/student/history'>My History (").append(history.size()).append(" runs) &rarr;</a></div>")
+                .append("<div class='progress-track'><div class='progress-fill' style='width:").append(pct).append("%;'></div></div>")
+                .append("<div class='grid'>");
+        for (String skill : SkillAssessmentService.ALL_SKILLS) {
+            String lvl = verifiedSkills.get(skill);
+            body.append("<div class='cond-row' style='margin-top:0;display:flex;justify-content:space-between;align-items:center;gap:0.5rem;'>")
+                    .append("<div><strong>").append(escapeHtml(skill)).append("</strong><br>");
+            if (lvl == null) {
+                body.append("<span class='badge badge-warn'>Pending</span></div>")
+                        .append("<a class='btn btn-sm' href='/student/assess/retake?skill=").append(urlEnc(skill)).append("'>Take Test</a>");
+            } else {
+                String cls = "Advanced".equals(lvl) ? "badge-good" : ("Intermediate".equals(lvl) ? "badge" : "badge-warn");
+                body.append("<span class='badge ").append(cls).append("'>").append(escapeHtml(lvl)).append("</span></div>")
+                        .append("<a class='btn btn-sm btn-secondary' href='/student/assess/retake?skill=").append(urlEnc(skill)).append("'>Retake</a>");
+            }
+            body.append("</div>");
+        }
+        body.append("</div></div>");
+
         return studentLayout("Student Dashboard", user, body.toString());
     }
 
