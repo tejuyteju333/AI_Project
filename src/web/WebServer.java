@@ -32,15 +32,15 @@ public class WebServer {
         this.mailService = mailService;
 
         boolean seeded = this.authService.seedAdminIfMissing();
+        String adminEmail = this.dataStore.getUsers().stream()
+                .filter(User::isAdmin).map(User::getEmail).findFirst().orElse("admin@group15.com");
         String envAdminPass = System.getenv("ADMIN_PASSWORD");
         boolean customAdminPass = envAdminPass != null && !envAdminPass.isBlank();
         if (customAdminPass) {
             System.out.println((seeded ? "Seeded" : "Loaded")
-                    + " admin account -> admin@group15.com (password configured via ADMIN_PASSWORD)");
-        } else if (seeded) {
-            System.out.println("Seeded default admin account -> admin@group15.com / Admin@123");
+                    + " admin account -> " + adminEmail + " (password configured via ADMIN_PASSWORD)");
         } else {
-            System.out.println("Default admin login -> admin@group15.com / Admin@123");
+            System.out.println((seeded ? "Seeded" : "Loaded") + " admin account -> " + adminEmail);
         }
 
         this.server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);

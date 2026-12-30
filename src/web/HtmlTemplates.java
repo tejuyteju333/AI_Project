@@ -269,7 +269,7 @@ public class HtmlTemplates {
                 .append("<p class='muted'>Authorized administrators only.</p>");
         if (error != null && !error.isEmpty()) body.append("<div class='alert alert-error'>").append(escapeHtml(error)).append("</div>");
         body.append("<form method='post' action='/admin/login' autocomplete='off'>")
-                .append("<label for='admin_email'>Admin Email</label><input id='admin_email' type='email' name='email' required value='' placeholder='admin@group15.com' ").append(NO_AUTO).append(">")
+                .append("<label for='admin_email'>Admin Email</label><input id='admin_email' type='email' name='email' required value='' placeholder='yhsahana2006@gmail.com' ").append(NO_AUTO).append(">")
                 .append(passwordField("admin_password", "password", "Password", "required value='' placeholder='Enter password' " + NO_AUTO))
                 .append("<div style='margin-top:1.1rem;' class='actions'>")
                 .append("<button class='btn' type='submit'>Sign In to Admin</button>")

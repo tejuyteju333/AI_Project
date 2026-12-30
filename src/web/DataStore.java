@@ -339,6 +339,15 @@ public class DataStore {
         return null;
     }
 
+    public synchronized User findUserByEmailAndRole(String email, String role) {
+        for (User u : users) {
+            if (u.getEmail().equalsIgnoreCase(email) && u.getRole().equalsIgnoreCase(role)) {
+                return u;
+            }
+        }
+        return null;
+    }
+
     public synchronized User findUserById(String id) {
         for (User u : users) {
             if (u.getId().equalsIgnoreCase(id)) return u;

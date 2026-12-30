@@ -19,7 +19,7 @@
 1. On `/student/forgot`, a student enters their email. The server always responds with `"If this email is registered, a password reset link has been sent."` (never revealing account existence).
 2. Requests are rate-limited to **3 per email per hour**. Admin accounts cannot be reset via email.
 3. For active student accounts, `AuthService` generates a **32-byte `SecureRandom` URL-safe token**, stores only its **SHA-256 hash** with a **15-minute expiry** in `data/reset_tokens.csv`, and sends the link `<base.url>/student/reset?token=<rawToken>` on a background thread.
-4. `MailService` sends an HTTPS `POST` to `https://api.brevo.com/v3/smtp/email` using Java 17's `java.net.http.HttpClient` and environment variables (`BREVO_API_KEY`, `MAIL_FROM`, `FROM_NAME`, `BASE_URL`). If `BREVO_API_KEY` or `MAIL_FROM` is unset or sending fails, it prints `DEV MODE: reset link for <email>: <link>` to the console instead of crashing.
+4. `MailService` connects via `javax.net.ssl.SSLSocket` to `smtp.gmail.com:465` using `AUTH LOGIN` (Base64) and reads `data/email.properties` (with optional `SMTP_*` / `BASE_URL` env overrides). If `data/email.properties` is missing or SMTP fails, it prints `DEV MODE: reset link for <email>: <link>` to the console instead of crashing.
 5. On `/student/reset`, once the token is verified (exists, unused, not expired), the new password is hashed, the token is marked `used=true`, all active sessions for that student are invalidated, and an optional confirmation email is sent.
 
 ## 3. Admin Dashboard Features (Distinct Emerald/Teal Theme)

@@ -116,10 +116,9 @@ public class AuthService {
             }
         }
 
-        User user = dataStore.findUserByEmail(cleanEmail);
+        User user = dataStore.findUserByEmailAndRole(cleanEmail, requiredRole);
         boolean valid = user != null
                 && user.isEnabled()
-                && requiredRole.equalsIgnoreCase(user.getRole())
                 && verifyPassword(password, user.getPasswordHash());
 
         if (valid) {
@@ -193,7 +192,7 @@ public class AuthService {
             stamps.add(now);
         }
 
-        User user = dataStore.findUserByEmail(cleanEmail);
+        User user = dataStore.findUserByEmailAndRole(cleanEmail, "STUDENT");
         if (user == null || user.isAdmin() || !user.isEnabled()) {
             return null; // Never reset admin accounts via email and never reveal existence
         }
